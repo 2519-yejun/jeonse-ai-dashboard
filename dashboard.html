@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seoul Housing Risk EWS (Pro)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* 프리미엄 다크 테마 설정 */
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent-safe: #10b981;
+            --accent-warn: #f59e0b;
+            --accent-danger: #ef4444;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        /* 헤더 영역 */
+        .header {
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+        .header h1 {
+            font-size: 32px;
+            margin: 0 0 10px 0;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header p { color: var(--text-sub); margin: 0; font-size: 16px; }
+
+        /* 그리드 레이아웃 */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 30px;
+        }
+
+        /* 카드 공통 스타일 */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h2 { font-size: 20px; margin-top: 0; margin-bottom: 25px; color: #e2e8f0; border-left: 4px solid #38bdf8; padding-left: 10px; }
+
+        /* 컨트롤 슬라이더 영역 */
+        .control-group { margin-bottom: 30px; }
+        .control-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .control-header label { font-weight: 600; color: #cbd5e1; }
+        .control-header .value { font-size: 22px; font-weight: bold; color: #38bdf8; font-variant-numeric: tabular-nums; }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 8px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            transition: 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        /* 결과 시각화 영역 */
+        .result-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .chart-container {
+            width: 280px;
+            height: 280px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        /* 중앙 텍스트 */
+        .chart-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .chart-center .count { font-size: 48px; font-weight: bold; margin: 0; line-height: 1; }
+        .chart-center .label { font-size: 14px; color: var(--text-sub); margin-top: 5px; }
+
+        /* AI 인사이트 박스 */
+        .insight-box {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px dashed var(--border-color);
+        }
+        .insight-title { font-size: 14px; color: var(--text-sub); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .insight-text { font-size: 16px; line-height: 1.6; color: #e2e8f0; }
+
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🚨 AI 기반 서울시 전세사기 위험 조기경보 시스템</h1>
+        <p>거시경제 지표 다중 선형 회귀 분석 (Multiple Linear Regression Model) 프로토타입</p>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>📈 거시경제 지표 시뮬레이터 (Features)</h2>
+            
+            <div class="control-group">
+                <div class="control-header">
+                    <label>아파트 매매가 대비 전세가율</label>
+                    <span class="value" id="valRatio">80.0%</span>
+                </div>
+                <input type="range" id="inputRatio" min="50" max="100" step="0.5" value="80.0">
+                <p style="font-size: 13px; color: var(--text-sub); margin-top: 8px;">주택 시장의 버블(깡통전세) 임계점 측정 (높을수록 위험)</p>
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label>월간 순이동 인구수</label>
+                    <span class="value" id="valPop">-500명</span>
+                </div>
+                <input type="range" id="inputPop" min="-5000" max="5000" step="50" value="-500">
+                <p style="font-size: 13px; color: var(--text-sub); margin-top: 8px;">해당 지역의 인구 유출입 (마이너스일 경우 대체 세입자 확보 난항)</p>
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label>한국은행 기준금리</label>
+                    <span class="value" id="valRate">3.50%</span>
+                </div>
+                <input type="range" id="inputRate" min="0.5" max="7.0" step="0.25" value="3.5">
+                <p style="font-size: 13px; color: var(--text-sub); margin-top: 8px;">부동산 매수 심리 및 이자 부담 타격량 (높을수록 수요 급감)</p>
+            </div>
+        </div>
+
+        <div class="card result-panel">
+            <h2>🎯 HUG 보증사고 예측 규모 (Target)</h2>
+            
+            <div class="chart-container">
+                <canvas id="riskChart"></canvas>
+                <div class="chart-center">
+                    <p class="count" id="predictCount">0</p>
+                    <p class="label">예상 사고 건수 / 월</p>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <div class="insight-title">🤖 Explainable AI Insight</div>
+                <div class="insight-text" id="insightText">
+                    데이터를 분석 중입니다...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 다중 선형 회귀 추정 가중치 (Colab 시뮬레이션 기반)
+    const INTERCEPT = -600;
+    const COEF_RATIO = 10.5;
+    const COEF_POP = -0.03;
+    const COEF_RATE = 45.0;
+    const MAX_RISK = 600; // 차트 최대치
+
+    // DOM Elements
+    const elements = {
+        ratio: document.getElementById('inputRatio'),
+        pop: document.getElementById('inputPop'),
+        rate: document.getElementById('inputRate'),
+        valRatio: document.getElementById('valRatio'),
+        valPop: document.getElementById('valPop'),
+        valRate: document.getElementById('valRate'),
+        predictCount: document.getElementById('predictCount'),
+        insightText: document.getElementById('insightText')
+    };
+
+    // Chart.js 초기화 (도넛 게이지 차트)
+    const ctx = document.getElementById('riskChart').getContext('2d');
+    const riskChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['위험 게이지', '여유 공간'],
+            datasets: [{
+                data: [0, MAX_RISK],
+                backgroundColor: ['#10b981', '#334155'],
+                borderWidth: 0,
+                cutout: '80%',
+                borderRadius: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            rotation: -90,
+            circumference: 180, // 반원 형태
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false }
+            },
+            animation: { animateScale: true, animateRotate: true }
+        }
+    });
+
+    // 상태에 따른 컬러 반환 함수
+    function getRiskColor(count) {
+        if(count >= 350) return 'var(--accent-danger)'; // Red
+        if(count >= 150) return 'var(--accent-warn)';   // Orange
+        return 'var(--accent-safe)';                    // Green
+    }
+
+    // AI 자동 코멘트 생성 함수
+    function generateInsight(count, ratio, pop, rate) {
+        let text = "";
+        if (count >= 350) {
+            text = `<span style="color:var(--accent-danger); font-weight:bold;">[비상 사태]</span> 매우 치명적인 깡통전세 도미노 붕괴가 예상됩니다. `;
+            if (rate > 4.0) text += `특히 ${rate}%의 고금리가 부동산 매수 심리를 완전히 얼어붙게 만들고 있습니다. HUG의 긴급 대위변제 예산 편성이 필요합니다.`;
+            else if (ratio > 85) text += `전세가율이 ${ratio}%에 달해 집값이 조금만 하락해도 보증금을 돌려주지 못하는 갭투기 매물이 시장에 쏟아질 위험이 큽니다.`;
+        } else if (count >= 150) {
+            text = `<span style="color:var(--accent-warn); font-weight:bold;">[주의 요망]</span> 시장의 위험도가 증가하고 있습니다. `;
+            if (pop < -1000) text += `인구가 ${pop}명 유출되며 '다음 세입자'를 구하지 못해 발생하는 보증금 미반환 사고가 급증할 수 있습니다. 모니터링을 강화해야 합니다.`;
+            else text += `현재 거시경제 지표들이 임계점을 향해 상승하고 있어 선제적 정책 개입이 권장됩니다.`;
+        } else {
+            text = `<span style="color:var(--accent-safe); font-weight:bold;">[안정권]</span> 예측되는 사고 건수가 ${count}건으로, 국가 보증기관이 충분히 통제 및 감당 가능한 수준의 건강한 시장 상태입니다.`;
+        }
+        return text;
+    }
+
+    // 메인 업데이트 로직
+    function updateDashboard() {
+        const r = parseFloat(elements.ratio.value);
+        const p = parseFloat(elements.pop.value);
+        const rt = parseFloat(elements.rate.value);
+
+        // UI 텍스트 업데이트
+        elements.valRatio.innerText = r.toFixed(1) + "%";
+        elements.valPop.innerText = p > 0 ? "+" + p + "명" : p + "명";
+        elements.valRate.innerText = rt.toFixed(2) + "%";
+
+        // 회귀 모델 공식 적용 (음수 방지)
+        let rawPrediction = INTERCEPT + (r * COEF_RATIO) + (p * COEF_POP) + (rt * COEF_RATE);
+        const prediction = Math.max(0, Math.round(rawPrediction));
+
+        // 예측 숫자 및 색상 업데이트
+        const currentColor = getRiskColor(prediction);
+        elements.predictCount.innerText = prediction;
+        elements.predictCount.style.color = currentColor;
+
+        // 차트 업데이트
+        const safeValue = Math.min(prediction, MAX_RISK);
+        const remainValue = Math.max(MAX_RISK - safeValue, 0);
+        
+        riskChart.data.datasets[0].data = [safeValue, remainValue];
+        riskChart.data.datasets[0].backgroundColor[0] = currentColor;
+        riskChart.update();
+
+        // 인사이트 텍스트 업데이트
+        elements.insightText.innerHTML = generateInsight(prediction, r, p, rt);
+    }
+
+    // 이벤트 리스너 등록
+    elements.ratio.addEventListener('input', updateDashboard);
+    elements.pop.addEventListener('input', updateDashboard);
+    elements.rate.addEventListener('input', updateDashboard);
+
+    // 초기 실행
+    updateDashboard();
+</script>
+</body>
+</html>
